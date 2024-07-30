@@ -1,7 +1,7 @@
 # Hypercube
 Hypercube is a game engine/framework inspired by RobustToolbox, for creating cross-platform desktop games, with a predominant approach in ECS. 
 
-## Running as framework
+## Running as engine
 
 In order to run Hypercube in engine mode, you will need to call the `Enter` method of `EntryPoint` from `Hypercube.Client`, this will create a simple window.
 
