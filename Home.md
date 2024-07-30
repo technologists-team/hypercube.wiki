@@ -3,7 +3,7 @@ Hypercube is a game engine/framework inspired by RobustToolbox, for creating cro
 
 ## Running as framework
 
-In order to run Hypercube in framework mode, you will need to call the `Enter` method of `EntryPoint` from `Hypercube.Client`, this will create a simple window.
+In order to run Hypercube in engine mode, you will need to call the `Enter` method of `EntryPoint` from `Hypercube.Client`, this will create a simple window.
 
 An example of the above in code form:
 
