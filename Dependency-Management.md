@@ -11,7 +11,7 @@ The engine already has a built-in implementation in the form of a `DependenciesC
 
 Since `DependencyManager` provides a safe wrapper over the `DependenciesContainer`. Most of its methods are identical to those of the container itself.
 
-> [!Warning]
+> [!Note]
 > This class is safe for use in multithreaded code. **Each thread has its own `DependenciesContainer`**, and if you register a new dependency in a thread, it will be available only there and nowhere else. Also, when creating a thread, you must reinitialize the manager there through the `InitThread` method.
 
 ### Registration dependencies
@@ -19,50 +19,140 @@ In order to register a dependency, you will need the `Register` method and the v
 
 The easiest way is to pass the type interface, as well as its implementations. But this requires that the implementation has no constructors accepting ANY parameters, or no constructor at all.
 ```cs
-DependenciesContainer.Register<IService, Service>();
+DependencyManager.Register<IService, Service>();
 ```
+
+&nbsp;
 
 You can also dispense with a separate type and specify the implementation directly.
 ```cs
-DependenciesContainer.Register<Service>();
+DependencyManager.Register<Service>();
 
 // You can also write it that way, it's an equivalent expression.
-// DependenciesContainer.Register<Service, Service>();
+// DependencyManager.Register<Service, Service>();
 ```
+
+&nbsp;
 
 If you need to create your dependency in a special way, you can override the factory method that takes the collection itself as the first argument, for convenience.
 ```cs
-DependenciesContainer.Register<IService>(collection => new Service());
+DependencyManager.Register<IService>(collection => new Service());
 ```
+
+&nbsp;
 
 You can also create a registerable type outside the manager, which is not recommended, and it is better to use the factory overload described above.
 ```cs
 var instance = new Service();
-DependenciesContainer.Register<IService>();
+DependencyManager.Register<IService>();
 ```
 
 ### Resolve dependencies
 Resolve dependencies is done via the `Resolve` method and also requires its registration, **any getting of an unregistered dependency will throw an exception**.
 
 ```cs
-var service = DependenciesContainer.Resolve<IService>();
+var service = DependencyManager.Resolve<IService>();
 ```
 
 ### Lazy dependencies
 Lazy dependencies are those that are created only when someone asks for them.
 
-> [!Warning]
+> [!Note]
 > All dependencies are lazy by default, and if you don't use them anywhere, they won't get created, which may break your logic. To solve this problem, use the `Instatiate` methods described below.
-
-In order to force dependency creation, you need to call the `Instantiate<T>` method and pass the dependency type.
-```cs
-DependenciesContainer.Instantiate<IService>();
-```
-
-You may also need to create all dependencies in the container, to do this use `InstantiateAll`
-```cs
-DependenciesContainer.InstantiateAll();
-```
 
 > [!Note]
 > It should be noted that if a dependency has already been created, these methods cannot create it again.
+
+In order to force dependency creation, you need to call the `Instantiate<T>` method and pass the dependency type.
+```cs
+DependencyManager.Instantiate<IService>();
+```
+
+&nbsp;
+
+You may also need to create all dependencies in the container, to do this use `InstantiateAll`
+```cs
+DependencyManager.InstantiateAll();
+```
+
+### Injecting and DependencyAttribute
+Of course, we couldn't help but touch on this important topic that provides us with convenience when dealing with dependencies. Namely, dependency injection itself.
+
+> [!Note]
+> In this case, `default!` means that the value will be equal to `null` before injection, but will not mark the type as **nullable**. So if you try to interact with the dependency before injection, you will get a `NullReferenceException`.
+
+In order to declare a field in a class as a dependency, we have DependencyAttribute.
+```cs
+public sealed class Service
+{
+    [Dependency] private readonly IInputHandler _inputHandler = default!;
+}
+```
+
+&nbsp;
+
+In order to implement already declared dependencies, you need to call the `Inject` method and pass the object in which you want to implement them, and often it will be the same class.
+```cs
+public sealed class Service
+{
+    [Dependency] private readonly IInputHandler _inputHandler = default!;
+
+    public Service() {
+        DependencyManager.Inject(this);
+    }
+}
+```
+
+&nbsp;
+
+It is also important to note that the dependencies to be implemented are not available inside the constructor, and if you need to process the dependency after implementation, you need to implement the `IPostInject` interface, whose method will be called after all dependencies have been implemented.
+```cs
+public sealed class Service : IPostInject
+{
+    [Dependency] private readonly IInputHandler _inputHandler = default!;
+
+    public Service()
+    {
+        DependencyManager.Inject(this);
+
+        // Throws NullReferenceException becouse _inputHandler is null now
+        // _inputHandler.IsKeyDown(Key.Escape); 
+    }
+
+    public void PostInject()
+    {
+        if (_inputHandler.IsKeyDown(Key.Escape)) {
+            // Do some code...
+        }
+    }
+}
+```
+
+&nbsp;
+
+I would also like to note that dependencies inside the dependencies are implemented automatically, you don't need to call `Inject`.
+```cs
+// In this example, there is no registration code, but there should be.
+public sealed class Foo
+{
+    [Dependency] private readonly IService _service = default!;
+
+    public Foo()
+    {
+         DependencyManager.Inject(this);
+    }
+}
+
+public sealed class Service : IService, IPostInject
+{
+    // Inject automaticly
+    [Dependency] private readonly IInputHandler _inputHandler = default!;
+
+    public void PostInject()
+    {
+        if (_inputHandler.IsKeyDown(Key.Escape)) {
+            // Do some code...
+        }
+    }
+}
+```
