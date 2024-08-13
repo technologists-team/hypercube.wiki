@@ -173,3 +173,48 @@ You will receive this warning if your dependency already exists when injecting. 
 > Attempting injecting in \<target\> without valid dependencies
 
 You will get this warning if you try to inject into an object that does not have any fields marked as dependencies. This is most often caused by removing dependencies, but not injecting.
+
+### Overriding engine services
+Since the engine itself is written with active use of dependencies, you can easily change any of its services to your own by rewriting the entry point.
+
+```cs
+public static class Program
+{
+    public static void Main(string[] args)
+    {
+        var parser = new ArgumentParser(args);
+        parser.TryParse();
+        
+        var rootContainer = DependencyManager.InitThread();
+       
+        // Just copy code of all Engine dependencies from Dependencies.cs (Server or Client)
+        SharedDependencies.Register(rootContainer);
+        
+        // Input
+        rootContainer.Register<IInputHandler, InputHandler>();
+        rootContainer.Register<IInputManager, InputManager>();
+        
+        // Audio
+        rootContainer.Register<IAudioLoader, AudioLoader>();
+        rootContainer.Register<IAudioManager, OpenAlAudioManager>();
+        
+        // Texturing
+        rootContainer.Register<ITextureManager, TextureManager>();
+
+        // Camera
+        rootContainer.Register<ICameraManager, CameraManager>();
+        
+        // Rendering
+        rootContainer.Register<IRenderer, CustomRenderer>(); // For example change renderer
+        rootContainer.Register<IImGui, Graphics.ImGui.ImGui>();
+        
+        // Runtime
+        rootContainer.Register<IRuntimeLoop, RuntimeLoop>();
+        rootContainer.Register<IRuntime, Runtime>();
+        
+        rootContainer.InstantiateAll();       
+
+        var runtime = rootContainer.Resolve<IRuntime>();
+        runtime.Run();
+    }
+}
