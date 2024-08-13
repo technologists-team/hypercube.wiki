@@ -156,3 +156,20 @@ public sealed class Service : IService, IPostInject
     }
 }
 ```
+
+## Features when debugging
+If you build the game and the engine in debug mode, you will get an additional logging warning under certain conditions. This is not done in other builds for optimization reasons.
+
+### Already exists warning
+
+> [!Warning]
+> Attempting injecting in <target> already exists <dependency type> to <field name>
+
+You will receive this warning if your dependency already exists when injecting. This happens most often when double injecting, or injecting into a dependency.
+
+### Not valid dependencies warning
+
+> [!Warning]
+> Attempting injecting in <target> without valid dependencies
+
+You will get this warning if you try to inject into an object that does not have any fields marked as dependencies. This is most often caused by removing dependencies, but not injecting.
